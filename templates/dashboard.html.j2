@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stock Watchlist Dashboard</title>
+<style>
+  :root {
+    --surface-1:      #fcfcfb;
+    --page:           #f9f9f7;
+    --text-primary:   #0b0b0b;
+    --text-secondary: #52514e;
+    --text-muted:     #898781;
+    --gridline:       #e1e0d9;
+    --border:         rgba(11,11,11,0.10);
+    --good:           #0ca30c;
+    --warning:        #fab219;
+    --critical:       #d03b3b;
+    --track:          #e1e0d9;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --surface-1:      #1a1a19;
+      --page:           #0d0d0d;
+      --text-primary:   #ffffff;
+      --text-secondary: #c3c2b7;
+      --text-muted:     #898781;
+      --gridline:       #2c2c2a;
+      --border:         rgba(255,255,255,0.10);
+      --good:           #0ca30c;
+      --warning:        #fab219;
+      --critical:       #d03b3b;
+      --track:          #383835;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 24px 16px 48px;
+    background: var(--page);
+    color: var(--text-primary);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  .wrap { max-width: 1100px; margin: 0 auto; }
+  h1 { font-size: 1.4rem; margin: 0 0 4px; }
+  .subtitle { color: var(--text-secondary); font-size: 0.9rem; margin: 0 0 24px; }
+
+  .stat-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .stat-tile {
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+  }
+  .stat-tile .value {
+    font-size: 1.6rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .stat-tile .label {
+    color: var(--text-secondary);
+    font-size: 0.82rem;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 2px;
+  }
+  .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+  .dot.good { background: var(--good); }
+  .dot.warning { background: var(--warning); }
+  .dot.critical { background: var(--critical); }
+  .dot.muted { background: var(--text-muted); }
+
+  table { width: 100%; border-collapse: collapse; background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  caption { caption-side: bottom; text-align: left; color: var(--text-muted); font-size: 0.78rem; padding: 10px 4px 0; }
+  thead th {
+    text-align: left;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    color: var(--text-muted);
+    font-weight: 600;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--gridline);
+    white-space: nowrap;
+  }
+  tbody td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--gridline);
+    font-size: 0.88rem;
+    vertical-align: middle;
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  .ticker { font-weight: 600; }
+  .name { color: var(--text-secondary); font-size: 0.78rem; }
+  .num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+  .chg-up { color: var(--good); }
+  .chg-down { color: var(--critical); }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    border: 1px solid transparent;
+  }
+  .badge.buy { color: var(--good); border-color: var(--good); }
+  .badge.hold { color: var(--warning); border-color: var(--warning); }
+  .badge.sell { color: var(--critical); border-color: var(--critical); }
+  .badge.nodata { color: var(--text-muted); border-color: var(--text-muted); }
+
+  .meter-cell { min-width: 140px; }
+  .meter-track {
+    position: relative;
+    height: 8px;
+    border-radius: 4px;
+    background: var(--track);
+    width: 100%;
+  }
+  .meter-fill {
+    position: absolute;
+    top: 0; bottom: 0;
+    border-radius: 4px;
+  }
+  .meter-zero {
+    position: absolute;
+    top: -2px; bottom: -2px;
+    width: 1px;
+    background: var(--text-muted);
+    left: 50%;
+  }
+  .meter-label { font-size: 0.74rem; color: var(--text-secondary); margin-top: 3px; font-variant-numeric: tabular-nums; }
+
+  .factors { display: flex; gap: 5px; flex-wrap: wrap; }
+  .factor {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px; height: 20px;
+    border-radius: 4px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: #fff;
+    cursor: default;
+  }
+  .factor.good { background: var(--good); }
+  .factor.warning { background: var(--warning); color: #1a1a19; }
+  .factor.critical { background: var(--critical); }
+  .factor.muted { background: var(--track); color: var(--text-muted); }
+
+  .error-row td { color: var(--text-muted); font-style: italic; }
+
+  footer { margin-top: 20px; color: var(--text-muted); font-size: 0.78rem; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Stock Watchlist Dashboard</h1>
+  <p class="subtitle">
+    Generated {{ generated_at.strftime('%Y-%m-%d %H:%M UTC') }} &middot;
+    Refreshes automatically every 4 hours on weekdays &middot;
+    {{ stocks|length }} tickers tracked
+  </p>
+
+  <div class="stat-tiles">
+    <div class="stat-tile">
+      <div class="value">{{ buy_count }}</div>
+      <div class="label"><span class="dot good"></span>Buy signals</div>
+    </div>
+    <div class="stat-tile">
+      <div class="value">{{ hold_count }}</div>
+      <div class="label"><span class="dot warning"></span>Hold signals</div>
+    </div>
+    <div class="stat-tile">
+      <div class="value">{{ sell_count }}</div>
+      <div class="label"><span class="dot critical"></span>Sell signals</div>
+    </div>
+    {% if error_count %}
+    <div class="stat-tile">
+      <div class="value">{{ error_count }}</div>
+      <div class="label"><span class="dot muted"></span>No data</div>
+    </div>
+    {% endif %}
+  </div>
+
+  <table>
+    <caption>
+      Composite score runs -1 (strongly bearish) to +1 (strongly bullish) across six factor
+      categories, weighted: valuation &amp; growth &amp; profitability &amp; financial health at 20%
+      each, momentum &amp; analyst sentiment at 10% each. Factor chips: V=Valuation, G=Growth,
+      P=Profitability, F=Financial health, M=Momentum, A=Analyst &mdash; green/amber/red mirror the
+      Buy/Hold/Sell colors, grey means no data for that factor. This is an automated heuristic,
+      not financial advice.
+    </caption>
+    <thead>
+      <tr>
+        <th>Ticker</th>
+        <th class="num">Price</th>
+        <th class="num">Chg</th>
+        <th>Signal</th>
+        <th>Composite</th>
+        <th>Factors</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in stocks %}
+      {% if s.error %}
+      <tr class="error-row">
+        <td colspan="6">{{ s.ticker }} &mdash; {{ s.error }}</td>
+      </tr>
+      {% else %}
+      <tr>
+        <td>
+          <div class="ticker">{{ s.ticker }}</div>
+          <div class="name">{{ s.name }}</div>
+        </td>
+        <td class="num">{{ "%.2f"|format(s.price) if s.price is not none else "—" }} {{ s.currency }}</td>
+        <td class="num {{ 'chg-up' if s.change_pct and s.change_pct >= 0 else 'chg-down' if s.change_pct else '' }}">
+          {% if s.change_pct is not none %}{{ "%+.2f"|format(s.change_pct) }}%{% else %}—{% endif %}
+        </td>
+        <td>
+          {% if s.signal == 'BUY' %}
+          <span class="badge buy">&#9650; Buy</span>
+          {% elif s.signal == 'SELL' %}
+          <span class="badge sell">&#9660; Sell</span>
+          {% elif s.signal == 'HOLD' %}
+          <span class="badge hold">&#9679; Hold</span>
+          {% else %}
+          <span class="badge nodata">No data</span>
+          {% endif %}
+        </td>
+        <td class="meter-cell">
+          {% if s.composite is not none %}
+          <div class="meter-track">
+            <div class="meter-zero"></div>
+            {% set pct = ((s.composite + 1) / 2 * 100) %}
+            {% set color = 'good' if s.signal == 'BUY' else ('critical' if s.signal == 'SELL' else 'warning') %}
+            {% if s.composite >= 0 %}
+            <div class="meter-fill {{ color }}" style="left:50%; width:{{ pct - 50 }}%; background: var(--{{ color }});"></div>
+            {% else %}
+            <div class="meter-fill {{ color }}" style="left:{{ pct }}%; width:{{ 50 - pct }}%; background: var(--{{ color }});"></div>
+            {% endif %}
+          </div>
+          <div class="meter-label">{{ "%+.2f"|format(s.composite) }}</div>
+          {% else %}
+          <span class="badge nodata">—</span>
+          {% endif %}
+        </td>
+        <td>
+          <div class="factors">
+            {% for cat, label in category_labels.items() %}
+            {% set cscore = s.categories[cat].score %}
+            {% set cls = 'muted' if cscore is none else ('good' if cscore >= 0.3 else ('critical' if cscore <= -0.3 else 'warning')) %}
+            {% set title_lines = [] %}
+            {% for metric, mscore in s.categories[cat].detail.items() %}
+              {% set _ = title_lines.append(metric ~ ": " ~ (("%+.2f"|format(mscore)) if mscore is not none else "no data")) %}
+            {% endfor %}
+            <span class="factor {{ cls }}" title="{{ label }}&#10;{{ title_lines|join('&#10;') }}">{{ label[0] }}</span>
+            {% endfor %}
+          </div>
+        </td>
+      </tr>
+      {% endif %}
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <footer>
+    Data via Yahoo Finance (yfinance). Scores are a rule-based heuristic over publicly available
+    fundamentals and price momentum &mdash; they do not account for sector-relative valuation,
+    qualitative factors, or your personal risk tolerance. This is not financial advice; do your
+    own research before making investment decisions.
+  </footer>
+</div>
+</body>
+</html>

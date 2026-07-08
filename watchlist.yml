@@ -1,0 +1,10 @@
+# Tickers to track on the dashboard. Add/remove symbols as you like —
+# the next scheduled run (or a manual workflow run) will pick up changes.
+tickers:
+  - AAPL
+  - MSFT
+  - GOOGL
+  - AMZN
+  - NVDA
+  - META
+  - TSLA
